@@ -181,6 +181,8 @@ This file contains the cross-module rules that an agent should load for every Pr
 ### Discovery in the installed module translation editor
 
 - Every module UI string intended for merchant translation must appear in the installed module translation editor under the same key and domain used at runtime. Check storefront and admin strings in scope separately. A translated page can render correctly from bundled XLF files even when the editor cannot discover the source strings.
+- On versions where `TranslationRouteFinder` calls `Module::isUsingNewTranslationSystem()`, the default implementation can select the legacy editor when the employee's current catalogue lacks the module domain. For modules using only modern translations, override `isUsingNewTranslationSystem()` in the module class to return `true` explicitly. Match the target version's method signature.
+- Derive the domain prefix from the module's technical name using the target version's naming rules. For `am_example`, the editor accepts `Modules.Amexample.Shop`. The PHP extractor also finds strings in `Modules.AmExample.Shop`, but the editor filters out that spelling.
 - Use literal source strings and domains where practical. The editor scans source files without running the module. It can miss field labels passed as variables, validation messages selected at runtime, domain constants in PHP and variable domains in Smarty or Twig. Include titles, links, switches, buttons, help, errors and success messages when checking coverage.
 - When the target extractor misses dynamic strings, generate a PHP file of literal `key` and `domain` pairs in a directory the installed module editor scans. For example, `views/templates/front/translation-keys.php` can expose storefront strings to PrestaShop's `ArrayTranslationDefinition` visitor. Verify support on each target version. For versions without this support, use literal translation calls recognized by that version.
 
@@ -189,14 +191,14 @@ This file contains the cross-module rules that an agent should load for every Pr
 
 // Generated from the module catalogue and domain definitions.
 return [
-    ['key' => 'Notification recipients', 'domain' => 'Modules.Example.Shop'],
-    ['key' => 'Enter up to %limit% addresses.', 'domain' => 'Modules.Example.Shop'],
+    ['key' => 'Notification recipients', 'domain' => 'Modules.Amexample.Shop'],
+    ['key' => 'Enter up to %limit% addresses.', 'domain' => 'Modules.Amexample.Shop'],
 ];
 ```
 
 - Generate these pairs from the canonical English catalogue and module domain definitions. Preserve the exact source wording, placeholders and domain of existing translations. Deduplicate by the full pair so that the same wording can belong to different domains. Keep runtime translation calls in place. The generated file needs no runtime include and contains no translated values or executable setup.
 - Document the generation command and covered sources in the module repository. Regenerate when text, domains or source locations change. Exclude the generated file from its own inputs. Check in the deterministic output and require it in the production ZIP allowlist. Keep the generator and tests outside the ZIP.
-- Add a regression test that compares the target PrestaShop extractor's output with independently expected key/domain pairs. Fail on missing keys, wrong domains or stale generated output. Verify the editor and rendered result using the [QA checklist](CHECKLIST_QA.md#module-translations).
+- Add a regression test that compares the native extractor's output with independently expected key/domain pairs. Check that each pair survives in the editor's filtered module catalogue. Where available, an equivalent check is to normalize each extracted domain with `DomainNormalizer::normalize()` and match it against the filters from `ModuleProviderDefinition::getFilenameFilters()` for the actual module name. Fail on missing keys, wrong or rejected domains, or stale generated output. Verify the editor and rendered result using the [QA checklist](CHECKLIST_QA.md#module-translations).
 
 ## Security
 
