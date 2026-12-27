@@ -28,6 +28,14 @@
 - Check the module root and every directory in the extracted ZIP for `index.php`, including dependency directories; verify existing functional entrypoints were preserved. Exercise directory creation during installation/upgrades/runtime and verify guards are created before private data is written.
 - Record the private-directory HTTP checks from CHECKLIST_SECURITY.md against the extracted artifact in an isolated environment. Missing guards, missing required access-denial files, prohibited package contents, or failed/unperformed required protection checks block release.
 - For API/cron changes, verify timeouts, TLS, retry bounds, locks, idempotency, batching/deadlines, summaries, and operational state.
-- Confirm English source strings and matching `cs-CZ` and `sk-SK` XLF entries.
+- For new modules or changes to UI text, domains, templates, generators or packaging, complete the [module translation checks](#module-translations).
 - Report checks that ran and checks that could not run; do not describe inspection as execution.
 - Verify no unrelated runtime, configuration, schema, or documentation changes.
+
+## Module translations
+
+- Confirm English source strings, matching `cs-CZ` and `sk-SK` XLF entries and identical placeholders. Follow [the editor discovery rules](CONVENTIONS.md#discovery-in-the-installed-module-translation-editor) for dynamic keys and domains.
+- If the module generates `translation-keys.php` or an equivalent file, rerun the documented generator and check for drift. Verify the extracted production ZIP contains the current file and excludes development tools.
+- On each supported PrestaShop version, run the native extractor against the unpacked module and compare the expected keys in each domain, including dynamic labels and validation messages. Check the actual wording and domain as well as the count. Include a language with no bundled module XLF.
+- In an isolated shop, open **International → Translations → Installed modules translations**, select the module and that language, and find a representative string in each affected domain. Save a distinctive translation through the editor, reopen it and reload the corresponding storefront or admin page in the same shop and language. Verify the intended control or message changed and unrelated fields remained unchanged.
+- Restore the previous values and verify the result after reload. Record the PrestaShop version, locale, domains, expected and discovered keys, save and display results, and any untested steps. Report extractor checks separately from browser verification.

@@ -178,6 +178,26 @@ This file contains the cross-module rules that an agent should load for every Pr
 - Provide both HTML and plain-text mail templates where the target PrestaShop mail system expects them, including the required language variants.
 - Do not build user-facing sentences by concatenating translated fragments or exception text.
 
+### Discovery in the installed module translation editor
+
+- Every module UI string intended for merchant translation must appear in the installed module translation editor under the same key and domain used at runtime. Check storefront and admin strings in scope separately. A translated page can render correctly from bundled XLF files even when the editor cannot discover the source strings.
+- Use literal source strings and domains where practical. The editor scans source files without running the module. It can miss field labels passed as variables, validation messages selected at runtime, domain constants in PHP and variable domains in Smarty or Twig. Include titles, links, switches, buttons, help, errors and success messages when checking coverage.
+- When the target extractor misses dynamic strings, generate a PHP file of literal `key` and `domain` pairs in a directory the installed module editor scans. For example, `views/templates/front/translation-keys.php` can expose storefront strings to PrestaShop's `ArrayTranslationDefinition` visitor. Verify support on each target version. For versions without this support, use literal translation calls recognized by that version.
+
+```php
+<?php
+
+// Generated from the module catalogue and domain definitions.
+return [
+    ['key' => 'Notification recipients', 'domain' => 'Modules.Example.Shop'],
+    ['key' => 'Enter up to %limit% addresses.', 'domain' => 'Modules.Example.Shop'],
+];
+```
+
+- Generate these pairs from the canonical English catalogue and module domain definitions. Preserve the exact source wording, placeholders and domain of existing translations. Deduplicate by the full pair so that the same wording can belong to different domains. Keep runtime translation calls in place. The generated file needs no runtime include and contains no translated values or executable setup.
+- Document the generation command and covered sources in the module repository. Regenerate when text, domains or source locations change. Exclude the generated file from its own inputs. Check in the deterministic output and require it in the production ZIP allowlist. Keep the generator and tests outside the ZIP.
+- Add a regression test that compares the target PrestaShop extractor's output with independently expected key/domain pairs. Fail on missing keys, wrong domains or stale generated output. Verify the editor and rendered result using the [QA checklist](CHECKLIST_QA.md#module-translations).
+
 ## Security
 
 - Protect cron and machine endpoints with a non-empty, generated secret and compare it with `hash_equals`. Return an authorization failure before running business logic.
